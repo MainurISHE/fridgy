@@ -45,7 +45,6 @@ export default function AppTabs() {
             </TabButton>
           </TabTrigger>
 
-          {/* Scan opens from the home screen, so it has no button of its own */}
           <TabTrigger name="scan" href="/scan" style={styles.hidden} />
         </CustomTabList>
       </TabList>
@@ -57,11 +56,11 @@ type IconName = React.ComponentProps<typeof Ionicons>["name"];
 
 type ButtonProps = Omit<TabTriggerSlotProps, "ref"> &
   Pick<React.ComponentProps<typeof Pressable>, "ref"> & {
-  children: string;
-  icon: IconName;
-  activeIcon: IconName;
-  forceFocused?: boolean;
-};
+    children: string;
+    icon: IconName;
+    activeIcon: IconName;
+    forceFocused?: boolean;
+  };
 
 function TabButton({
   children,
@@ -80,11 +79,7 @@ function TabButton({
       {...props}
       style={({ pressed }) => [styles.tabButton, pressed && styles.pressed]}
     >
-      <Ionicons
-        name={focused ? activeIcon : icon}
-        size={25}
-        color={color}
-      />
+      <Ionicons name={focused ? activeIcon : icon} size={25} color={color} />
 
       <ThemedText
         style={[styles.tabLabel, focused && styles.tabLabelActive, { color }]}
@@ -97,7 +92,6 @@ function TabButton({
 
 function CustomTabList(props: TabListProps) {
   const theme = useTheme();
-
   return (
     <View {...props} style={styles.positioner}>
       <View style={[styles.tabBar, { backgroundColor: theme.tabBar }]}>

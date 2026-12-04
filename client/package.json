@@ -6,14 +6,23 @@
     "@expo-google-fonts/manrope": "^0.4.2",
     "@expo/ui": "~58.0.23",
     "@expo/vector-icons": "^15.0.2",
+<<<<<<< HEAD
     "@react-native-async-storage/async-storage": "2.2.0",
     "axios": "^1.21.1",
     "expo": "^58.0.0",
+=======
+    "expo": "^58.0.0",
+    "expo-camera": "~58.0.14",
+>>>>>>> 0085c3fd21304202ab8c07efd4536ae2feb158c0
     "expo-constants": "~58.0.13",
     "expo-device": "~58.0.5",
     "expo-font": "~58.0.10",
     "expo-glass-effect": "~58.0.5",
     "expo-image": "~58.0.17",
+<<<<<<< HEAD
+=======
+    "expo-image-picker": "~58.0.10",
+>>>>>>> 0085c3fd21304202ab8c07efd4536ae2feb158c0
     "expo-linear-gradient": "~58.0.4",
     "expo-linking": "~58.0.14",
     "expo-router": "~58.0.26",
@@ -33,7 +42,11 @@
     "react-native-svg": "15.16.0",
     "react-native-web": "^0.21.4",
     "react-native-worklets": "0.13.0",
+<<<<<<< HEAD
     "zod": "^4.6.7"
+=======
+    "zod": "^3.25.76"
+>>>>>>> 0085c3fd21304202ab8c07efd4536ae2feb158c0
   },
   "devDependencies": {
     "@types/react": "~19.3.0",
@@ -42,8 +55,8 @@
   "scripts": {
     "start": "expo start",
     "reset-project": "node ./scripts/reset-project.js",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
     "web": "expo start --web",
     "lint": "expo lint",
     "ios:clear": "expo start --ios --clear",

@@ -1,4 +1,3 @@
-
 import {
   DarkTheme,
   DefaultTheme,
@@ -16,6 +15,7 @@ import {
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import AppTabs from '@/components/app-tabs';
+import { AuthProvider, useAuth } from '@/context/auth-context';
 
 import {
   AuthProvider,
@@ -46,6 +46,24 @@ function AppContent() {
   }
 
   return <AppTabs />;
+}
+
+const AUTH_ROUTES = ['login', 'register', 'forgot-password', 'reset-password'];
+
+// Не авторизован -> /login, авторизован на экране входа -> главная
+function AuthGate({ children }: { children: ReactNode }) {
+  const { user, loading } = useAuth();
+  const segments = useSegments();
+  const router = useRouter();
+  const inAuth = AUTH_ROUTES.includes(segments[0] ?? '');
+
+  useEffect(() => {
+    if (loading) return;
+    if (!user && !inAuth) router.replace('/login');
+    else if (user && inAuth) router.replace('/');
+  }, [user, loading, inAuth, router]);
+
+  return <>{children}</>;
 }
 
 export default function TabLayout() {

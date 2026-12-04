@@ -1,7 +1,31 @@
+<<<<<<< HEAD
 import { View, Text, StyleSheet, StatusBar, Image, ImageBackground, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+=======
+import {
+  View,
+  Text,
+  StyleSheet,
+  StatusBar,
+  Image,
+  ImageBackground,
+  Pressable,
+  Alert,
+  Linking,
+  ActivityIndicator,
+  Platform,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { CameraView, useCameraPermissions } from 'expo-camera';
+import * as ImagePicker from 'expo-image-picker';
+import Constants from 'expo-constants';
+import * as Device from 'expo-device';
+import { useRef, useState } from 'react';
+>>>>>>> 0085c3fd21304202ab8c07efd4536ae2feb158c0
 import {
   useFonts,
   Manrope_400Regular,
@@ -12,9 +36,38 @@ import {
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 
+<<<<<<< HEAD
 export default function ScanScreen() {
   const theme = useTheme();
   const scheme = useColorScheme();
+=======
+// Reads an option of a config plugin from app.json, e.g. the expo-camera permission text
+function getPluginOption(plugin: string, option: string): string | undefined {
+  const entry = Constants.expoConfig?.plugins?.find(
+    (item) => Array.isArray(item) && item[0] === plugin
+  );
+  return Array.isArray(entry) ? entry[1]?.[option] : undefined;
+}
+
+type ScanPhase = 'idle' | 'camera' | 'capturing' | 'success' | 'preview';
+
+const CAMERA_PERMISSION_TEXT =
+  getPluginOption('expo-camera', 'cameraPermission') ?? 'Камера нужна, чтобы сканировать продукты';
+const GALLERY_PERMISSION_TEXT =
+  getPluginOption('expo-image-picker', 'photosPermission') ?? 'Доступ к галерее нужен, чтобы выбрать фото';
+
+export default function ScanScreen() {
+  const theme = useTheme();
+  const scheme = useColorScheme();
+  const [cameraPermission, requestCameraPermission] = useCameraPermissions();
+  const cameraRef = useRef<CameraView>(null);
+  const [cameraReady, setCameraReady] = useState(false);
+  const [phase, setPhase] = useState<ScanPhase>('idle');
+  const [imageUri, setImageUri] = useState<string | null>(null);
+  const [isPicking, setIsPicking] = useState(false);
+  const [galleryError, setGalleryError] = useState<string | null>(null);
+  const pickerBusy = useRef(false);
+>>>>>>> 0085c3fd21304202ab8c07efd4536ae2feb158c0
 
   let [fontsLoaded] = useFonts({
     Manrope_400Regular,
@@ -26,6 +79,124 @@ export default function ScanScreen() {
     return null;
   }
 
+<<<<<<< HEAD
+=======
+  const scanDisabled = isPicking || phase === 'capturing' || (phase === 'camera' && !cameraReady);
+  const galleryDisabled = isPicking || phase === 'capturing';
+
+  const pickGalleryPhoto = async () => {
+    if (pickerBusy.current || phase === 'capturing') return;
+    pickerBusy.current = true;
+    setIsPicking(true);
+    setGalleryError(null);
+
+    try {
+      // On web the picker must open directly from the user's button press.
+      if (Platform.OS !== 'web') {
+        const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (!permission.granted) {
+          Alert.alert(
+            'Нет доступа к галерее',
+            GALLERY_PERMISSION_TEXT,
+            permission.canAskAgain
+              ? [{ text: 'OK' }]
+              : [
+                  { text: 'Отмена', style: 'cancel' },
+                  {
+                    text: 'Открыть настройки',
+                    onPress: () => Linking.openSettings().catch(() => {
+                      setGalleryError('Не удалось открыть настройки. Разрешите доступ к фото в настройках приложения.');
+                    }),
+                  },
+                ]
+          );
+          return;
+        }
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsMultipleSelection: false,
+        quality: 0.7,
+      });
+      if (result.canceled) return;
+
+      const photo = result.assets?.[0];
+      if (!photo?.uri) throw new Error('No image returned');
+      setImageUri(photo.uri);
+      setCameraReady(false);
+      setPhase('preview');
+    } catch {
+      setGalleryError('Не удалось выбрать фото. Попробуйте ещё раз.');
+    } finally {
+      pickerBusy.current = false;
+      setIsPicking(false);
+    }
+  };
+
+  const openCamera = () => {
+    setCameraReady(false);
+    setPhase('camera');
+  };
+
+  const takeScan = async () => {
+    if (!cameraRef.current || !cameraReady) {
+      return;
+    }
+
+    setPhase('capturing');
+    try {
+      // The photo isn't sent anywhere yet, recognition will be added later
+      const photo = await cameraRef.current.takePictureAsync({ quality: 0.7 });
+      if (photo?.uri) setImageUri(photo.uri);
+      setPhase('success');
+    } catch {
+      setPhase('camera');
+      Alert.alert('Не удалось сделать снимок', 'Попробуйте ещё раз');
+    }
+  };
+
+  const handleScan = async () => {
+    if (pickerBusy.current) return;
+    if (phase === 'camera') {
+      await takeScan();
+      return;
+    }
+
+    // The simulator has no camera, expo-camera returns a generated photo there instead
+    if (cameraPermission?.granted || !Device.isDevice) {
+      openCamera();
+      return;
+    }
+
+    let granted = false;
+    let canAskAgain = true;
+    try {
+      // The system dialog shows the cameraPermission text from the expo-camera plugin
+      ({ granted, canAskAgain } = await requestCameraPermission());
+    } catch (error) {
+      Alert.alert('Не удалось открыть камеру', error instanceof Error ? error.message : undefined);
+      return;
+    }
+
+    if (granted) {
+      openCamera();
+      return;
+    }
+
+    Alert.alert(
+      'Нет доступа к камере',
+      CAMERA_PERMISSION_TEXT,
+      canAskAgain
+        ? [{ text: 'OK' }]
+        : [
+            { text: 'Отмена', style: 'cancel' },
+            { text: 'Открыть настройки', onPress: () => Linking.openSettings() },
+          ]
+    );
+  };
+
+>>>>>>> 0085c3fd21304202ab8c07efd4536ae2feb158c0
   return (
     <SafeAreaView edges={['top']} style={[styles.safeArea, { backgroundColor: theme.screen }]}>
       <StatusBar
@@ -54,20 +225,39 @@ export default function ScanScreen() {
             <Text style={[styles.hintLabel, { color: theme.accent }]}>AI-подсказка</Text>
           </View>
           <Text style={[styles.hintText, { color: theme.textPrimary }]}>
+<<<<<<< HEAD
             Сфотографируй полки целиком — так Fridgy точнее распознает продукты
+=======
+            Сфотографируй полки целиком, так Fridgy точнее распознает продукты
+>>>>>>> 0085c3fd21304202ab8c07efd4536ae2feb158c0
           </Text>
         </View>
 
         <ImageBackground
           style={styles.viewfinder}
+<<<<<<< HEAD
           source={require('@/assets/img/camera-bg.jpg')}
           resizeMode="cover"
         >
+=======
+          source={imageUri ? { uri: imageUri } : require('@/assets/img/camera-bg.jpg')}
+          resizeMode="cover"
+        >
+          {(phase === 'camera' || phase === 'capturing') && (
+            <CameraView
+              ref={cameraRef}
+              style={StyleSheet.absoluteFill}
+              facing="back"
+              onCameraReady={() => setCameraReady(true)}
+            />
+          )}
+>>>>>>> 0085c3fd21304202ab8c07efd4536ae2feb158c0
           <LinearGradient
             style={StyleSheet.absoluteFill}
             colors={['rgba(11, 37, 53, 0)', 'rgba(11, 37, 53, 0)', 'rgba(11, 37, 53, 0.65)']}
             locations={[0, 0.6, 1]}
           />
+<<<<<<< HEAD
           <View style={styles.instruction}>
             <Text style={styles.instructionText}>Поместите продукты в кадр</Text>
           </View>
@@ -86,16 +276,92 @@ export default function ScanScreen() {
           </Pressable>
 
           <Pressable
+=======
+          {phase === 'success' ? (
+            <View style={styles.success}>
+              <View style={[styles.successIcon, { backgroundColor: theme.accent }]}>
+                <Ionicons name="checkmark" size={34} color="#FFFFFF" />
+              </View>
+              <Text style={styles.successText}>Снимок сделан</Text>
+            </View>
+          ) : (
+            <View style={styles.instruction}>
+              <Text style={styles.instructionText}>
+                {phase === 'preview' ? 'Фото из галереи выбрано' : 'Поместите продукты в кадр'}
+              </Text>
+            </View>
+          )}
+        </ImageBackground>
+
+        <View style={styles.actions}>
+          {galleryError && (
+            <Text accessibilityRole="alert" style={[styles.galleryError, { color: theme.textPrimary }]}>
+              {galleryError}
+            </Text>
+          )}
+          <Pressable
+            accessibilityRole="button"
+            onPress={handleScan}
+            disabled={scanDisabled}
+            style={({ pressed }) => [
+              styles.action,
+              { backgroundColor: theme.accent },
+              (pressed || scanDisabled) && styles.pressed,
+            ]}
+          >
+            {phase === 'capturing' ? (
+              <ActivityIndicator color="#FFFFFF" />
+            ) : (
+              <Ionicons
+                name={phase === 'camera' || phase === 'preview' ? 'camera-outline' : 'scan-outline'}
+                size={21}
+                color="#FFFFFF"
+              />
+            )}
+            <Text style={styles.scanLabel}>
+              {phase === 'camera' || phase === 'capturing'
+                ? 'Сделать снимок'
+                : phase === 'preview'
+                  ? 'Сделать новое фото'
+                  : phase === 'success'
+                    ? 'Сканировать снова'
+                    : 'Сканировать продукты'}
+            </Text>
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Загрузить из галереи"
+            accessibilityState={{ disabled: galleryDisabled, busy: isPicking }}
+            onPress={pickGalleryPhoto}
+            disabled={galleryDisabled}
+>>>>>>> 0085c3fd21304202ab8c07efd4536ae2feb158c0
             style={({ pressed }) => [
               styles.action,
               styles.upload,
               { backgroundColor: theme.card, borderColor: theme.cardBorder },
+<<<<<<< HEAD
               pressed && styles.pressed,
             ]}
           >
             <Image style={styles.thumbnail} source={require('@/assets/img/camera-bg.jpg')} />
             <Text style={[styles.uploadLabel, { color: theme.textPrimary }]}>
               Загрузить из галереи
+=======
+              (pressed || galleryDisabled) && styles.pressed,
+            ]}
+          >
+            {isPicking ? (
+              <ActivityIndicator color={theme.accent} />
+            ) : (
+              <Image
+                style={styles.thumbnail}
+                source={imageUri ? { uri: imageUri } : require('@/assets/img/camera-bg.jpg')}
+              />
+            )}
+            <Text style={[styles.uploadLabel, { color: theme.textPrimary }]}>
+              {isPicking ? 'Открываем галерею...' : 'Загрузить из галереи'}
+>>>>>>> 0085c3fd21304202ab8c07efd4536ae2feb158c0
             </Text>
           </Pressable>
         </View>
@@ -171,6 +437,29 @@ const styles = StyleSheet.create({
     borderRadius: 100,
     backgroundColor: 'rgba(18, 42, 60, 0.6)',
   },
+<<<<<<< HEAD
+=======
+  success: {
+    ...StyleSheet.absoluteFill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 12,
+    backgroundColor: 'rgba(11, 37, 53, 0.55)',
+  },
+  successIcon: {
+    width: 64,
+    height: 64,
+    borderRadius: 100,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  successText: {
+    fontFamily: 'Manrope_600SemiBold',
+    fontSize: 17,
+    lineHeight: 22,
+    color: '#FFFFFF',
+  },
+>>>>>>> 0085c3fd21304202ab8c07efd4536ae2feb158c0
   instructionText: {
     fontFamily: 'Manrope_500Medium',
     fontSize: 13,
@@ -209,6 +498,15 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 20,
   },
+<<<<<<< HEAD
+=======
+  galleryError: {
+    fontFamily: 'Manrope_400Regular',
+    fontSize: 13,
+    lineHeight: 18,
+    textAlign: 'center',
+  },
+>>>>>>> 0085c3fd21304202ab8c07efd4536ae2feb158c0
   pressed: {
     opacity: 0.7,
   },
